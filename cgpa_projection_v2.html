@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B.Tech AIE — Course & CGPA Target Simulator</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --subcard: #12151b;
+      --border: #2a2f3a;
+      --text: #e6e8ec;
+      --muted: #949ba8;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+    .header p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge strong { color: var(--text); font-size: 1rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Reference Accordions */
+    .ref-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 720px) { .ref-row { grid-template-columns: 1fr; } }
+
+    details.ref-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    details.ref-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.ref-box summary::-webkit-details-marker { display: none; }
+    details.ref-box summary::after {
+      content: "▾";
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    details.ref-box[open] summary::after { transform: rotate(180deg); }
+
+    .ref-content {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.82rem;
+    }
+    table.ref-table th, table.ref-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+      color: var(--text);
+    }
+    table.ref-table th { background: var(--subcard); color: var(--muted); font-weight: 600; }
+    .nptel-notes {
+      margin: 0 0 8px;
+      padding-left: 16px;
+      line-height: 1.5;
+    }
+    .nptel-notes strong { color: var(--text); }
+
+    /* Target Solver Bar */
+    .target-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+    @media (max-width: 640px) { .target-grid { grid-template-columns: 1fr; } }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="number"], select {
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+    .toggle-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-btn.off {
+      background: #262b36;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.3);
+      color: #cfe0ff;
+    }
+    .status-banner.warn {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+    }
+    .status-banner.ok {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+
+    /* Semester Block */
+    .sem-block {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--subcard);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .sem-block:last-child { margin-bottom: 0; }
+
+    .sem-header {
+      display: grid;
+      grid-template-columns: 185px 1fr 140px;
+      gap: 16px;
+      align-items: center;
+      padding: 16px;
+      background: var(--card);
+    }
+    @media (max-width: 680px) { .sem-header { grid-template-columns: 1fr; gap: 10px; } }
+
+    .sem-meta .name { font-weight: 600; font-size: 1rem; }
+    .sem-meta .creds { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .meta-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #252a34;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .pill-btn.locked {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .pill-btn.active-drawer {
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border-color: rgba(79, 140, 255, 0.4);
+    }
+
+    .slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+    .sgpa-val { font-weight: 700; color: var(--accent); font-size: 1.05rem; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .cgpa-box {
+      background: var(--subcard);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      text-align: right;
+    }
+    .cgpa-box .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .cgpa-box .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .val.above { color: var(--green); }
+    .val.near { color: var(--amber); }
+    .val.below { color: var(--text); }
+
+    /* Course Drawer */
+    .course-drawer {
+      display: none;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      background: #13161d;
+    }
+    .course-drawer.open { display: block; }
+
+    .drawer-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.82rem;
+    }
+    .drawer-toolbar .hint { color: var(--muted); }
+    .mini-toggle {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: #fff;
+    }
+    .mini-toggle.off {
+      background: #232833;
+      color: var(--muted);
+    }
+
+    .course-row {
+      display: grid;
+      grid-template-columns: 245px 1fr 165px;
+      gap: 12px;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(42, 47, 58, 0.6);
+    }
+    .course-row:last-child { border-bottom: none; padding-bottom: 0; }
+    @media (max-width: 720px) { .course-row { grid-template-columns: 1fr; gap: 6px; } }
+
+    .c-info .c-title { font-size: 0.86rem; font-weight: 500; color: var(--text); }
+    .c-info .c-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nptel-switch {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #1e222b;
+      color: var(--muted);
+    }
+    .nptel-switch.on {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border-color: rgba(167, 139, 250, 0.4);
+      font-weight: 600;
+    }
+    .c-pin {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #1e222b;
+      color: var(--muted);
+    }
+    .c-pin.locked {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .c-grade-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      text-align: right;
+      font-size: 0.82rem;
+    }
+    .c-grade-badge .g-main { font-weight: 700; color: var(--text); }
+    .c-grade-badge .g-marks { font-size: 0.73rem; color: var(--muted); margin-top: 1px; }
+    .c-grade-badge .g-marks.nptel-tag { color: var(--purple); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>CGPA & Course Grade Target Simulator</h1>
+        <p>Deepak E L • B.Tech 2024 AIE (BTC-AIE 2022 • Standard 21-Cr Sem 6 Track)</p>
+      </div>
+      <div class="badge">
+        Sem 1–5 Standing: <strong>7.74 CGPA</strong> (113 Cr / 875.09 Pts)
+      </div>
+    </div>
+
+    <!-- Collapsible Reference Tables -->
+    <div class="ref-row">
+      <details class="ref-box">
+        <summary>📊 Regular Course Mark-to-Grade Scale</summary>
+        <div class="ref-content">
+          <table class="ref-table">
+            <thead>
+              <tr><th>Grade</th><th>Grade Points</th><th>Mark Range</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>O</strong></td><td>10.0</td><td>93 – 100</td></tr>
+              <tr><td><strong>A+</strong></td><td>9.5</td><td>85 – 92</td></tr>
+              <tr><td><strong>A</strong></td><td>9.0</td><td>78 – 84</td></tr>
+              <tr><td><strong>B+</strong></td><td>8.0</td><td>71 – 77</td></tr>
+              <tr><td><strong>B</strong></td><td>7.0</td><td>64 – 70</td></tr>
+              <tr><td><strong>C</strong></td><td>6.0</td><td>57 – 63</td></tr>
+              <tr><td><strong>P</strong></td><td>5.0</td><td>50 – 56</td></tr>
+              <tr><td><strong>F</strong></td><td>0.0</td><td>0 – 49</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="ref-box">
+        <summary>🎓 NPTEL Credit Transfer & Grade Upgrade Rules</summary>
+        <div class="ref-content">
+          <ul class="nptel-notes">
+            <li><strong>Credits:</strong> 4 wks = 2 Cr • 8 wks = 3 Cr • 12 wks = 4 Cr</li>
+            <li><strong>Eligibility:</strong> CGPA ≥ 7.0 (max 2 NPTEL courses, ≤ 8 Cr total)</li>
+            <li><strong>Grade Awarded:</strong> <strong>One grade higher</strong> than the mapped NPTEL score below:</li>
+          </ul>
+          <table class="ref-table">
+            <thead>
+              <tr><th>NPTEL Final Score</th><th>Amrita Grade Awarded</th><th>Points</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>85 – 100</td><td><strong>O</strong></td><td>10.0</td></tr>
+              <tr><td>78 – 84</td><td><strong>A+</strong></td><td>9.5</td></tr>
+              <tr><td>71 – 77</td><td><strong>A</strong></td><td>9.0</td></tr>
+              <tr><td>64 – 70</td><td><strong>B+</strong></td><td>8.0</td></tr>
+              <tr><td>57 – 63</td><td><strong>B</strong></td><td>7.0</td></tr>
+              <tr><td>50 – 56</td><td><strong>C</strong></td><td>6.0</td></tr>
+              <tr><td>40 – 49</td><td><strong>P</strong></td><td>5.0</td></tr>
+              <tr><td>Below 40</td><td><strong>No Credit</strong></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <!-- Target CGPA Controls -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. Overall Target CGPA Auto-Balancer</span>
+      </div>
+      <div class="target-grid">
+        <div class="field">
+          <label for="targetCgpa">Desired Target CGPA</label>
+          <input type="number" id="targetCgpa" value="8.00" min="5.0" max="10.0" step="0.01" />
+        </div>
+        <div class="field">
+          <label for="targetSem">Reach Target By End Of</label>
+          <select id="targetSem">
+            <option value="6">Semester 6 (134 Total Cr)</option>
+            <option value="7" selected>Semester 7 (152 Total Cr)</option>
+            <option value="8">Semester 8 (162 Total Cr)</option>
+          </select>
+        </div>
+        <button id="semAutoBtn" class="toggle-btn">Sem Auto-Balance: ON</button>
+      </div>
+      <div id="statusBanner" class="status-banner"></div>
+    </div>
+
+    <!-- Interactive Upcoming Semesters -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. Upcoming Semesters & Course Breakdown</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">Expand "Courses ▾" inside any sem to tune individual grades</span>
+      </div>
+      <div id="semestersContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_CREDITS = 113;
+    const BASE_POINTS = (24 * 8.17) + (23 * 7.04) + (23 * 7.70) + (22 * 7.77) + (21 * 8.05); // 875.09
+
+    // Discrete Amrita grade steps
+    const GRADE_STEPS = [
+      { gp: 5.0, grade: "P",  regMarks: "50–56",  nptelMarks: "40–49" },
+      { gp: 6.0, grade: "C",  regMarks: "57–63",  nptelMarks: "50–56" },
+      { gp: 7.0, grade: "B",  regMarks: "64–70",  nptelMarks: "57–63" },
+      { gp: 8.0, grade: "B+", regMarks: "71–77",  nptelMarks: "64–70" },
+      { gp: 9.0, grade: "A",  regMarks: "78–84",  nptelMarks: "71–77" },
+      { gp: 9.5, grade: "A+", regMarks: "85–92",  nptelMarks: "78–84" },
+      { gp: 10.0, grade: "O", regMarks: "93–100", nptelMarks: "85–100" }
+    ];
+
+    function stepIndexToInfo(idx) {
+      return GRADE_STEPS[Math.max(0, Math.min(GRADE_STEPS.length - 1, idx))];
+    }
+
+    const semesters = [
+      {
+        sem: 6,
+        label: "Semester 6",
+        subtitle: "5 Core + PE2 + SSK III (No Live-in-Labs)",
+        credits: 21,
+        sgpa: 8.76,
+        pinned: false,
+        drawerOpen: true,
+        courseAutoBalance: true,
+        courses: [
+          { code: "22AIE311", name: "Software Engineering (Project-Based)", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "22AIE312", name: "Big Data Analytics", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "22AIE313", name: "Computer Vision & Image Processing", credits: 4, stepIdx: 5, pinned: false, canNptel: false, isNptel: false },
+          { code: "22AIE314", name: "Computer Security", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "22AIE315", name: "Natural Language Processing", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "PE-2",     name: "Professional Elective 2", credits: 3, stepIdx: 4, pinned: false, canNptel: true,  isNptel: false },
+          { code: "19SSK311", name: "Soft Skills III", credits: 2, stepIdx: 4, pinned: false, canNptel: false, isNptel: false }
+        ]
+      },
+      {
+        sem: 7,
+        label: "Semester 7",
+        subtitle: "RL + PE3 + PE4 + FE2 + Project Phase 1 (19LAW300 P/F)",
+        credits: 18,
+        sgpa: 8.76,
+        pinned: false,
+        drawerOpen: false,
+        courseAutoBalance: true,
+        courses: [
+          { code: "22AIE401", name: "Reinforcement Learning", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "PE-3",     name: "Professional Elective 3", credits: 3, stepIdx: 4, pinned: false, canNptel: true,  isNptel: false },
+          { code: "PE-4",     name: "Professional Elective 4", credits: 3, stepIdx: 4, pinned: false, canNptel: true,  isNptel: false },
+          { code: "FE-2",     name: "Free Elective 2", credits: 3, stepIdx: 4, pinned: false, canNptel: false, isNptel: false },
+          { code: "22AIE498", name: "Project Phase 1", credits: 6, stepIdx: 5, pinned: false, canNptel: false, isNptel: false }
+        ]
+      },
+      {
+        sem: 8,
+        label: "Semester 8",
+        subtitle: "Project Phase 2",
+        credits: 10,
+        sgpa: 9.00,
+        pinned: false,
+        drawerOpen: false,
+        courseAutoBalance: true,
+        courses: [
+          { code: "22AIE499", name: "Project Phase 2", credits: 10, stepIdx: 4, pinned: false, canNptel: false, isNptel: false }
+        ]
+      }
+    ];
+
+    let semAutoBalance = true;
+    const targetCgpaInput = document.getElementById("targetCgpa");
+    const targetSemSelect = document.getElementById("targetSem");
+    const semAutoBtn = document.getElementById("semAutoBtn");
+    const statusBanner = document.getElementById("statusBanner");
+    const container = document.getElementById("semestersContainer");
+
+    // Distribute discrete course grades to best match a semester's target SGPA
+    function fitCoursesToSemSgpa(semObj, lockedCourseIdx = null) {
+      const targetPts = semObj.sgpa * semObj.credits;
+      let fixedPts = 0;
+      const flexIndices = [];
+
+      semObj.courses.forEach((c, i) => {
+        if (c.pinned || i === lockedCourseIdx) {
+          fixedPts += c.credits * stepIndexToInfo(c.stepIdx).gp;
+        } else {
+          flexIndices.push(i);
+        }
+      });
+
+      if (flexIndices.length === 0) return;
+
+      const flexCredits = flexIndices.reduce((sum, i) => sum + semObj.courses[i].credits, 0);
+      const neededAvg = (targetPts - fixedPts) / flexCredits;
+
+      // Start all flexible courses at the closest discrete grade step to neededAvg
+      let bestInitialStep = 0;
+      let minDiff = Infinity;
+      GRADE_STEPS.forEach((st, idx) => {
+        const d = Math.abs(st.gp - neededAvg);
+        if (d < minDiff) { minDiff = d; bestInitialStep = idx; }
+      });
+
+      flexIndices.forEach(i => { semObj.courses[i].stepIdx = bestInitialStep; });
+
+      // Iteratively nudge individual flexible courses up or down by 1 step to minimize |currentPts - targetPts|
+      // Prioritize higher-credit courses first for smooth convergence
+      const sortedFlex = [...flexIndices].sort((a, b) => semObj.courses[b].credits - semObj.courses[a].credits);
+
+      for (let iter = 0; iter < 25; iter++) {
+        const currentPts = semObj.courses.reduce((sum, c) => sum + c.credits * stepIndexToInfo(c.stepIdx).gp, 0);
+        const gap = targetPts - currentPts;
+        if (Math.abs(gap) < 0.25) break;
+
+        let improved = false;
+        for (const i of sortedFlex) {
+          const c = semObj.courses[i];
+          const curGp = stepIndexToInfo(c.stepIdx).gp;
+
+          if (gap > 0 && c.stepIdx < GRADE_STEPS.length - 1) {
+            const nextGp = stepIndexToInfo(c.stepIdx + 1).gp;
+            const newPts = currentPts + c.credits * (nextGp - curGp);
+            if (Math.abs(targetPts - newPts) < Math.abs(gap)) {
+              c.stepIdx++;
+              improved = true;
+              break;
+            }
+          } else if (gap < 0 && c.stepIdx > 0) {
+            const prevGp = stepIndexToInfo(c.stepIdx - 1).gp;
+            const newPts = currentPts + c.credits * (prevGp - curGp);
+            if (Math.abs(targetPts - newPts) < Math.abs(gap)) {
+              c.stepIdx--;
+              improved = true;
+              break;
+            }
+          }
+        }
+        if (!improved) break;
+      }
+    }
+
+    function computeActualSemSgpa(semObj) {
+      const pts = semObj.courses.reduce((sum, c) => sum + c.credits * stepIndexToInfo(c.stepIdx).gp, 0);
+      return pts / semObj.credits;
+    }
+
+    function solveSemestersForTarget(activeSemIdx = null) {
+      const target = parseFloat(targetCgpaInput.value) || 8.0;
+      const targetSem = parseInt(targetSemSelect.value, 10);
+
+      const activeSems = semesters.filter(s => s.sem <= targetSem);
+      const totalTargetCredits = BASE_CREDITS + activeSems.reduce((acc, s) => acc + s.credits, 0);
+      const totalRequiredPoints = target * totalTargetCredits;
+
+      let fixedPoints = BASE_POINTS;
+      let adjustable = [];
+
+      activeSems.forEach((s) => {
+        const gIdx = semesters.findIndex(x => x.sem === s.sem);
+        const isFixed = s.pinned || (gIdx === activeSemIdx);
+        if (isFixed) {
+          fixedPoints += s.credits * s.sgpa;
+        } else {
+          adjustable.push(s);
+        }
+      });
+
+      if (adjustable.length > 0) {
+        const remainingPoints = totalRequiredPoints - fixedPoints;
+        const adjCredits = adjustable.reduce((acc, s) => acc + s.credits, 0);
+        const clampedAvg = Math.min(10.0, Math.max(5.0, remainingPoints / adjCredits));
+        adjustable.forEach(s => {
+          s.sgpa = clampedAvg;
+          if (s.courseAutoBalance) fitCoursesToSemSgpa(s, null);
+        });
+      }
+    }
+
+    function renderAll() {
+      container.innerHTML = "";
+
+      semesters.forEach((s, sIdx) => {
+        const block = document.createElement("div");
+        block.className = "sem-block";
+
+        const actualCourseSgpa = computeActualSemSgpa(s);
+
+        block.innerHTML = `
+          <div class="sem-header">
+            <div class="sem-meta">
+              <div class="name">${s.label}</div>
+              <div class="creds">${s.credits} Credits • ${s.subtitle}</div>
+              <div class="meta-actions">
+                <button class="pill-btn ${s.pinned ? "locked" : ""}" id="sem-pin-${sIdx}">
+                  ${s.pinned ? "📌 Pinned" : "🔓 Flexible"}
+                </button>
+                <button class="pill-btn ${s.drawerOpen ? "active-drawer" : ""}" id="sem-drawer-btn-${sIdx}">
+                  ${s.drawerOpen ? "Courses ▴" : "Courses ▾"}
+                </button>
+              </div>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-top">
+                <span>Target Sem SGPA <span style="color:var(--muted);font-size:0.76rem;">(Course Mix: ${actualCourseSgpa.toFixed(2)})</span></span>
+                <span class="sgpa-val" id="sem-sgpa-lbl-${sIdx}">${s.sgpa.toFixed(2)}</span>
+              </div>
+              <input type="range" id="sem-slider-${sIdx}" min="5.00" max="10.00" step="0.01" value="${s.sgpa.toFixed(2)}" />
+            </div>
+
+            <div class="cgpa-box">
+              <div class="lbl">CGPA After Sem ${s.sem}</div>
+              <div class="val" id="cgpa-after-${sIdx}">0.00</div>
+            </div>
+          </div>
+
+          <div class="course-drawer ${s.drawerOpen ? "open" : ""}" id="drawer-${sIdx}">
+            <div class="drawer-toolbar">
+              <span class="hint">Slide any course grade; discrete steps auto-fit to hit <strong>${s.sgpa.toFixed(2)} SGPA</strong> when Course Auto-Balance is ON.</span>
+              <button class="mini-toggle ${s.courseAutoBalance ? "" : "off"}" id="c-auto-${sIdx}">
+                Course Auto-Balance: ${s.courseAutoBalance ? "ON" : "OFF"}
+              </button>
+            </div>
+            <div id="courses-list-${sIdx}"></div>
+          </div>
+        `;
+
+        container.appendChild(block);
+
+        // Wire semester slider
+        const semSlider = block.querySelector(`#sem-slider-${sIdx}`);
+        semSlider.addEventListener("input", (e) => {
+          s.sgpa = parseFloat(e.target.value);
+          if (s.courseAutoBalance) fitCoursesToSemSgpa(s, null);
+          if (semAutoBalance) solveSemestersForTarget(sIdx);
+          renderAll();
+        });
+
+        // Wire semester pin
+        block.querySelector(`#sem-pin-${sIdx}`).addEventListener("click", () => {
+          s.pinned = !s.pinned;
+          if (semAutoBalance) solveSemestersForTarget(null);
+          renderAll();
+        });
+
+        // Wire drawer toggle
+        block.querySelector(`#sem-drawer-btn-${sIdx}`).addEventListener("click", () => {
+          s.drawerOpen = !s.drawerOpen;
+          renderAll();
+        });
+
+        // Wire course auto-balance toggle
+        block.querySelector(`#c-auto-${sIdx}`).addEventListener("click", () => {
+          s.courseAutoBalance = !s.courseAutoBalance;
+          if (s.courseAutoBalance) {
+            fitCoursesToSemSgpa(s, null);
+          } else {
+            s.sgpa = computeActualSemSgpa(s);
+            if (semAutoBalance) solveSemestersForTarget(sIdx);
+          }
+          renderAll();
+        });
+
+        // Render courses inside drawer
+        const cList = block.querySelector(`#courses-list-${sIdx}`);
+        s.courses.forEach((c, cIdx) => {
+          const gInfo = stepIndexToInfo(c.stepIdx);
+          const cRow = document.createElement("div");
+          cRow.className = "course-row";
+
+          const markText = c.isNptel
+            ? `NPTEL Score: ${gInfo.nptelMarks} (+1 upgrade)`
+            : `Regular Marks: ${gInfo.regMarks}`;
+
+          cRow.innerHTML = `
+            <div class="c-info">
+              <div class="c-title">${c.name}</div>
+              <div class="c-sub">
+                <span>${c.code} • <strong>${c.credits} Cr</strong></span>
+                <button class="c-pin ${c.pinned ? "locked" : ""}" data-cidx="${cIdx}">
+                  ${c.pinned ? "📌 Locked" : "🔓 Flex"}
+                </button>
+                ${c.canNptel ? `<button class="nptel-switch ${c.isNptel ? "on" : ""}" data-cidx="${cIdx}">${c.isNptel ? "NPTEL Mode" : "Regular Mode"}</button>` : ""}
+              </div>
+            </div>
+
+            <div>
+              <input type="range" min="0" max="${GRADE_STEPS.length - 1}" step="1" value="${c.stepIdx}" data-cidx="${cIdx}" />
+            </div>
+
+            <div class="c-grade-badge">
+              <div class="g-main">${gInfo.grade} (${gInfo.gp.toFixed(1)} GP)</div>
+              <div class="g-marks ${c.isNptel ? "nptel-tag" : ""}">${markText}</div>
+            </div>
+          `;
+
+          cList.appendChild(cRow);
+
+          // Course slider change
+          cRow.querySelector('input[type="range"]').addEventListener("input", (e) => {
+            c.stepIdx = parseInt(e.target.value, 10);
+            if (s.courseAutoBalance) {
+              // Keep this course at user's chosen grade and rebalance remaining unpinned courses in this sem to preserve s.sgpa
+              fitCoursesToSemSgpa(s, cIdx);
+            } else {
+              // Free mode: semester SGPA becomes exact weighted average of its courses
+              s.sgpa = computeActualSemSgpa(s);
+              if (semAutoBalance) solveSemestersForTarget(sIdx);
+            }
+            renderAll();
+          });
+
+          // Course pin toggle
+          cRow.querySelector(".c-pin").addEventListener("click", () => {
+            c.pinned = !c.pinned;
+            if (s.courseAutoBalance) fitCoursesToSemSgpa(s, null);
+            renderAll();
+          });
+
+          // NPTEL toggle (for electives)
+          const nptelBtn = cRow.querySelector(".nptel-switch");
+          if (nptelBtn) {
+            nptelBtn.addEventListener("click", () => {
+              c.isNptel = !c.isNptel;
+              renderAll();
+            });
+          }
+        });
+      });
+
+      updateCgpaReadouts();
+    }
+
+    function updateCgpaReadouts() {
+      const target = parseFloat(targetCgpaInput.value) || 8.0;
+      const targetSem = parseInt(targetSemSelect.value, 10);
+
+      let cumCredits = BASE_CREDITS;
+      let cumPoints = BASE_POINTS;
+      let targetSemCgpa = 0;
+
+      semesters.forEach((s, idx) => {
+        // Use exact course SGPA if courseAutoBalance is OFF, otherwise use the semester target SGPA
+        const effectiveSgpa = s.courseAutoBalance ? s.sgpa : computeActualSemSgpa(s);
+        cumCredits += s.credits;
+        cumPoints += s.credits * effectiveSgpa;
+        const cgpa = cumPoints / cumCredits;
+
+        if (s.sem === targetSem) targetSemCgpa = cgpa;
+
+        const el = document.getElementById(`cgpa-after-${idx}`);
+        if (el) {
+          el.textContent = cgpa.toFixed(2);
+          el.className = "val " + (cgpa >= target - 0.004 ? "above" : (cgpa >= target - 0.08 ? "near" : "below"));
+        }
+      });
+
+      const diff = targetSemCgpa - target;
+      if (diff < -0.005) {
+        statusBanner.className = "status-banner warn";
+        statusBanner.textContent = `⚠️ With current settings, CGPA after Sem ${targetSem} reaches ${targetSemCgpa.toFixed(2)} (short of ${target.toFixed(2)}). Increase a pinned semester or target Sem 8.`;
+      } else {
+        const activeSems = semesters.filter(s => s.sem <= targetSem);
+        const summary = activeSems.map(s => `Sem ${s.sem}: ${s.sgpa.toFixed(2)}`).join("  •  ");
+        statusBanner.className = "status-banner ok";
+        statusBanner.textContent = `✓ Target ${target.toFixed(2)} CGPA by Sem ${targetSem} achieved → ${summary}`;
+      }
+    }
+
+    semAutoBtn.addEventListener("click", () => {
+      semAutoBalance = !semAutoBalance;
+      semAutoBtn.textContent = semAutoBalance ? "Sem Auto-Balance: ON" : "Sem Auto-Balance: OFF";
+      semAutoBtn.classList.toggle("off", !semAutoBalance);
+      if (semAutoBalance) solveSemestersForTarget(null);
+      renderAll();
+    });
+
+    targetCgpaInput.addEventListener("input", () => {
+      if (semAutoBalance) solveSemestersForTarget(null);
+      renderAll();
+    });
+
+    targetSemSelect.addEventListener("change", () => {
+      if (semAutoBalance) solveSemestersForTarget(null);
+      renderAll();
+    });
+
+    // Initial solve & render
+    solveSemestersForTarget(null);
+    semesters.forEach(s => fitCoursesToSemSgpa(s, null));
+    renderAll();
+  </script>
+</body>
+</html>
